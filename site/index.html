@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Study page</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive">
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:light-dark(#e6f3f5,#0f1719);color:light-dark(#14201f,#e6eeee);font:17px/1.5 "Segoe UI",-apple-system,system-ui,sans-serif}form{width:min(340px,calc(100vw - 40px))}h1{font:700 32px/1.1 Georgia,serif;margin:0 0 16px}label{font-weight:600}input,button{font:inherit;width:100%;box-sizing:border-box;min-height:48px;border-radius:6px}input{margin:6px 0 12px;padding:0 12px;border:1px solid light-dark(#536568,#9db0b3);background:light-dark(#fff,#16292d);color:inherit}button{border:0;background:#0b5563;color:#fff;font-weight:600;cursor:pointer}p{min-height:1.5em;margin:12px 0 0}:focus-visible{outline:3px solid #a63f22;outline-offset:2px}</style></head>
+<body><form id="f"><h1>Study page</h1><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" required autofocus><button id="b">Open</button><p id="m" role="status"></p></form>
+<script>
+const $=i=>document.getElementById(i),K='study-key',hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),un=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+let file=null;const load=async()=>file||(file=await fetch('page.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('net');return r.arrayBuffer()}));
+async function open_(raw){const d=await load(),key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(d,16,12)},key,new Uint8Array(d,28));return new TextDecoder().decode(out)}
+const show=h=>{document.open();document.write(h);document.close()};
+$('f').onsubmit=async e=>{e.preventDefault();$('b').disabled=true;$('m').textContent='Opening…';try{const d=await load(),base=await crypto.subtle.importKey('raw',new TextEncoder().encode($('p').value.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);
+const raw=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(d,0,16),iterations:1000000},base,256));const h=await open_(raw);try{localStorage.setItem(K,hex(raw))}catch(x){}show(h)}
+catch(x){$('m').textContent=x.name==='OperationError'?'That password didn’t work. Try again.':'The page couldn’t load. Check your connection and try again.';$('b').disabled=false;$('p').select()}};
+(async()=>{let s=null;try{s=localStorage.getItem(K)}catch(x){}if(s){$('m').textContent='Opening…';try{show(await open_(un(s)))}catch(x){if(x.name==='OperationError')try{localStorage.removeItem(K)}catch(y){}$('m').textContent=''}}})();
+</script></body></html>
